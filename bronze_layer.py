@@ -29,4 +29,4 @@ for data in x:
         if_exists='replace'
     )
 
-    print(f'File name:{file_name}, Row count:{y}')
+    print(f'File name:{file_name}, Row count:{len(y)}')

@@ -211,3 +211,11 @@ Additional validation checks confirmed:
 - Created Canada-specific annual production aggregations.
 - Developed production rankings using SQL window functions.
 - Improved analytical query organization through BigQuery clustering.
+
+## Key Analytical Findings
+
+- The Gold time-series table contains 356,530 records across five years (2019–2023).
+- A total of 350,013 records contain non-null production values, while 6,517 records retain flag information despite having NULL production values.
+- Canada-specific production aggregation generated 599 records.
+- Production rankings were calculated across 27,719 Area–Item–Unit groups, partitioned by Unit.
+- The ranking dataset contains two production units: `1000 No` and `t`.
