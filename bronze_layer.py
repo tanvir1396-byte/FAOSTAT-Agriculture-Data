@@ -28,3 +28,5 @@ for data in x:
         destination_table=full_path,
         if_exists='replace'
     )
+
+    print(f'File name:{file_name}, Row count:{y}')

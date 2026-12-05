@@ -25,6 +25,7 @@ The Silver Layer prepares raw datasets for reliable analysis.
 Key transformations:
 
 - Casts annual production columns (Y2019–Y2023) to `FLOAT64` in both Production and NOFLAG fact tables.
+- Preserves annual flag codes (Y2019F–Y2023F) in the main Production fact table.
 - Removes unnecessary whitespace from descriptions.
 - Standardizes Area names using uppercase formatting.
 - Standardizes Element descriptions using lowercase formatting.
@@ -47,9 +48,10 @@ The Gold Layer creates analytical tables from the cleaned Silver data.
 
 Key transformations:
 
-- Converts annual columns (Y2019–Y2023) into a long-format structure using `UNPIVOT`.
+- Converts annual columns (Y2019–Y2023) and their corresponding flag columns into a long-format structure using `UNPIVOT`.
 - Extracts year values into a separate `year` column.
-- Joins Area, Element, and Item dimension tables with production data.
+- Joins Area, Element, Item, and Flag dimension tables with production data.
+- Includes flag descriptions for the corresponding production records.
 - Creates Canada-specific production aggregations by Area, Item, Year, and Unit.
 - Filters production records before calculating production rankings.
 - Uses the `RANK()` window function to rank production across areas and items, partitioned by Unit.
@@ -60,11 +62,16 @@ Key transformations:
 
 ## Dataset
 
-**Source:** FAOSTAT – Food and Agriculture Organization of the United Nations.
+**Source:** FAOSTAT – Food and Agriculture Organization of the United Nations (FAO).
+
+- [FAOSTAT Official Data Portal](https://www.fao.org/faostat/en/#data)
+- [Crops and Livestock Products – Production Dataset](https://www.fao.org/faostat/en/#data/QCL)
 
 The project uses 6 CSV datasets related to agricultural production, including production records and supporting lookup data.
 
-The production dataset contains annual values from 2019 to 2023.
+The production dataset contains annual values from 2019 to 2023, along with associated flag codes.
+
+Download the required CSV files from the official FAOSTAT data portal and place them in the local `raw_data/` directory.
 
 ## Technology Stack
 
@@ -80,30 +87,39 @@ The production dataset contains annual values from 2019 to 2023.
 ```text
 FAOSTAT-Agriculture-Data/
 │
-├── raw_data/
-│   └── 6 CSV files
+├── raw_data/                 # Local CSV files (not tracked by Git)
 │
 ├── README.md
 ├── bronze_layer.py
-├── config.py
+├── config.example.py
 ├── silver_layer.sql
 ├── gold_layer.sql
 ├── requirements.txt
+└── .gitignore
 ```
 
 ## Configuration
 
-Update `config.py` with your local CSV directory and Google Cloud project ID.
+Create a local `config.py` file using the provided `config.example.py` template.
+
+Update the Google Cloud project ID in your local configuration.
+
+Example configuration:
 
 ```python
-csv_file = r'YOUR_LOCAL_PATH\raw_data'
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+csv_file = os.path.join(BASE_DIR, 'raw_data')
+os.makedirs(csv_file, exist_ok=True)
 
 project_id = 'YOUR_GOOGLE_CLOUD_PROJECT_ID'
 
 dataset_name = 'Bronze_FAOSTAT_Agriculture_Data'
 ```
 
-The local CSV directory and Google Cloud project ID are configurable through this file.
+The local `config.py` file and raw CSV files are excluded from Git tracking.
 
 ## Setup and Installation
 
@@ -131,9 +147,12 @@ gcloud auth application-default login
 
 Make sure the authenticated Google account has the required BigQuery permissions.
 
-### 4. Configure the project
+### 4. Prepare the project
 
-Update `config.py` with your local CSV directory and Google Cloud project ID.
+- Create `config.py` from `config.example.py`.
+- Update the Google Cloud project ID.
+- Download the required 6 FAOSTAT CSV files from the official data portal.
+- Place the CSV files in the local `raw_data/` directory.
 
 ## Pipeline Execution
 
@@ -157,21 +176,30 @@ Open and execute `gold_layer.sql` in the Google BigQuery SQL Editor.
 
 ## Data Validation Results
 
-The following validations were performed in BigQuery after executing the pipeline.
+The following validations were performed in Google BigQuery after executing the pipeline.
 
 | Validation | Result |
 |---|---:|
-| Source rows in time-series transformation | 350,013 |
-| Transformed rows | 350,013 |
+| Gold time-series records | 356,530 |
+| Non-null annual production values | 350,013 |
+| NULL production values | 6,517 |
+| Records with matching flag descriptions | 356,530 |
 | Distinct years | 5 |
 | Year range | 2019–2023 |
-| Null production values | 0 |
 | Canada aggregation rows | 599 |
 | Non-Canada rows in Canada aggregation | 0 |
 | Top performance ranking rows | 27,719 |
-| Null ranking values | 0 |
+| NULL total production values in ranking | 0 |
+| NULL ranking values | 0 |
 
-Additional checks confirmed that the transformed Gold table retained the same row count as its source and that the annual production columns were stored as `FLOAT64`.
+Additional validation checks confirmed:
+
+- `Area_Code`, `Element_Code`, and `Item_Code` are unique in their respective lookup tables.
+- All Gold time-series records have matching flag descriptions.
+- All NULL production value records retain their corresponding flag codes and descriptions.
+- The Silver layer contains 350,013 non-null annual production values, matching the number of non-null values in the Gold layer.
+- The top performance ranking table contains no NULL production totals or rank values.
+- Production rankings start from rank 1 within each Unit.
 
 ## Key Project Outcomes
 
@@ -179,8 +207,7 @@ Additional checks confirmed that the transformed Gold table retained the same ro
 - Ingested 6 raw CSV datasets into BigQuery.
 - Standardized production data and supporting lookup tables.
 - Converted wide annual data into a long-format time-series structure.
-- Integrated dimension tables with production records.
+- Integrated dimension and flag lookup tables with production data.
 - Created Canada-specific annual production aggregations.
 - Developed production rankings using SQL window functions.
 - Improved analytical query organization through BigQuery clustering.
-
