@@ -62,16 +62,13 @@ Key transformations:
 
 ## Dataset
 
-**Source:** FAOSTAT – Food and Agriculture Organization of the United Nations (FAO).
-
-- [FAOSTAT Official Data Portal](https://www.fao.org/faostat/en/#data)
-- [Crops and Livestock Products – Production Dataset](https://www.fao.org/faostat/en/#data/QCL)
+**Source:** [FAOSTAT Agriculture Data – Kaggle](https://www.kaggle.com/datasets/vijayveersingh/faostat-crops-and-livestock-data)
 
 The project uses 6 CSV datasets related to agricultural production, including production records and supporting lookup data.
 
 The production dataset contains annual values from 2019 to 2023, along with associated flag codes.
 
-Download the required CSV files from the official FAOSTAT data portal and place them in the local `raw_data/` directory.
+Download the required CSV files and place them in the local `raw_data/` directory.
 
 ## Technology Stack
 
@@ -151,7 +148,7 @@ Make sure the authenticated Google account has the required BigQuery permissions
 
 - Create `config.py` from `config.example.py`.
 - Update the Google Cloud project ID.
-- Download the required 6 FAOSTAT CSV files from the official data portal.
+- Download the required 6 FAOSTAT CSV files from Kaggle.
 - Place the CSV files in the local `raw_data/` directory.
 
 ## Pipeline Execution
